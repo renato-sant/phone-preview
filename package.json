@@ -1,0 +1,10 @@
+{
+  "name": "phone-preview",
+  "version": "1.0.0",
+  "description": "Janela em formato de celular para acompanhar o dev server",
+  "main": "src/main.js",
+  "bin": { "phone-preview": "bin/cli.js" },
+  "scripts": { "start": "electron ." },
+  "devDependencies": { "electron": "^33.0.0" },
+  "license": "MIT"
+}

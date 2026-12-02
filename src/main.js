@@ -1,0 +1,113 @@
+const { app, BrowserWindow, ipcMain, screen, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const devices = require('./devices');
+
+const BEZEL = 14, TOOLBAR = 50;
+const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
+const defaults = { url: 'http://localhost:8000', device: 'iphone-15', custom: { w: 400, h: 800 }, landscape: false, auto: true, mode: 'window', onTop: true, opacity: 1, bounds: null, pos: null };
+let cfg = { ...defaults };
+try { cfg = { ...defaults, ...JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) }; } catch {}
+const save = () => { try { fs.writeFileSync(cfgFile(), JSON.stringify(cfg)); } catch {} };
+
+// CLI: phone-preview <url> --device <id> --float
+const args = process.argv.slice(app.isPackaged ? 1 : 2);
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--device' && args[i + 1]) cfg.device = args[++i];
+  else if (args[i] === '--float') cfg.mode = 'float';
+  else if (/^https?:\/\//.test(args[i]) || /^localhost/.test(args[i])) cfg.url = args[i].startsWith('http') ? args[i] : 'http://' + args[i];
+}
+
+let win;
+let programmatic = false;
+const isFloat = () => cfg.mode === 'float';
+const pad = () => (isFloat() ? 0 : 16);
+
+function devSize() {
+  const d = devices.find((x) => x.id === cfg.device) || devices[1];
+  const base = d.id === 'custom' ? { ...d, ...cfg.custom } : d;
+  return cfg.landscape ? { ...base, w: base.h, h: base.w } : base;
+}
+function layout() {
+  const d = devSize(), P = pad();
+  const [cw, ch] = win.getContentSize();
+  const scale = Math.max(0.2, Math.min(1, (ch - TOOLBAR - BEZEL * 2 - P * 2) / d.h, (cw - BEZEL * 2 - P * 2) / d.w));
+  const w = Math.round(d.w * scale) + BEZEL * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TOOLBAR;
+  win.webContents.send('layout', { d, scale, auto: cfg.auto, mode: cfg.mode, stage: { x: Math.round((cw - w) / 2), y: Math.max(0, Math.round((ch - h) / 2)), w, h } });
+}
+function autoSize() {
+  const d = devSize(), P = pad();
+  const wa = screen.getDisplayMatching(win.getBounds()).workArea;
+  const scale = Math.min(1, (wa.height - TOOLBAR - BEZEL * 2 - P * 2) / d.h, (wa.width - BEZEL * 2 - P * 2) / d.w);
+  programmatic = true;
+  if (win.isMaximized()) win.unmaximize();
+  const w = Math.round(d.w * scale) + BEZEL * 2 + P * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TOOLBAR + P * 2;
+  const rz = win.isResizable();
+  win.setResizable(true); win.setContentSize(w, h); win.setResizable(rz);
+  setTimeout(() => { programmatic = false; }, 250);
+  layout();
+}
+
+function create(pos) {
+  const fl = isFloat();
+  const b = cfg.bounds, at = pos || (fl ? cfg.pos : b) || {};
+  win = new BrowserWindow({
+    width: !fl && !cfg.auto && b?.width ? b.width : 460, height: !fl && !cfg.auto && b?.height ? b.height : 920,
+    x: at.x, y: at.y, minWidth: fl ? undefined : 300, minHeight: fl ? undefined : 480,
+    frame: false, show: false, resizable: !fl, hasShadow: !fl,
+    transparent: fl, backgroundColor: fl ? '#00000000' : '#2b2d31',
+    alwaysOnTop: cfg.onTop, opacity: cfg.opacity,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, webviewTag: true },
+  });
+  const w = win;
+  w.once('ready-to-show', () => w.show());
+  w.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  w.webContents.on('did-finish-load', () => {
+    w.webContents.send('init', { cfg, devices });
+    if (fl || cfg.auto || !b?.width) autoSize(); else layout();
+  });
+  const saveBounds = () => {
+    if (w !== win || w.isDestroyed()) return;
+    const bb = w.getBounds();
+    cfg.pos = { x: bb.x, y: bb.y };
+    if (!fl && !w.isMaximized()) cfg.bounds = bb;
+    save();
+  };
+  w.on('resize', () => { if (w !== win) return; if (!programmatic && cfg.auto && !fl) { cfg.auto = false; save(); } layout(); });
+  w.on('resized', saveBounds);
+  w.on('moved', saveBounds);
+  w.webContents.on('will-attach-webview', (e, prefs, params) => {
+    delete prefs.preload; prefs.nodeIntegration = false; prefs.contextIsolation = true; prefs.sandbox = true;
+    const ok = params.src === 'about:blank' || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.)/.test(params.src);
+    if (!ok) e.preventDefault();
+  });
+  w.webContents.on('did-attach-webview', (_e, wc) => {
+    try {
+      wc.debugger.attach('1.3');
+      wc.debugger.sendCommand('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      wc.debugger.sendCommand('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
+    } catch {}
+    wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  });
+}
+
+function setMode(m) {
+  if (m === cfg.mode) return;
+  const old = win, bb = old.getBounds();
+  cfg.mode = m; cfg.pos = { x: bb.x, y: bb.y }; save();
+  create({ x: bb.x, y: bb.y });
+  old.destroy();
+}
+
+ipcMain.on('set', (_e, patch) => {
+  if ('mode' in patch) return setMode(patch.mode);
+  Object.assign(cfg, patch); save();
+  if ('onTop' in patch) win.setAlwaysOnTop(cfg.onTop);
+  if ('opacity' in patch) win.setOpacity(cfg.opacity);
+  if ('device' in patch || 'custom' in patch || 'landscape' in patch) { if (cfg.auto || isFloat()) autoSize(); else layout(); }
+  if (patch.auto) autoSize();
+});
+ipcMain.on('minimize', () => win.minimize());
+ipcMain.on('close', () => app.quit());
+app.whenReady().then(() => create());
+app.on('window-all-closed', () => app.quit());

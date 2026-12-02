@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+:root{--touch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='10' fill='rgba(150,150,150,.5)' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 14 14, auto}
+html,body{margin:0;height:100%;position:relative;background:#2b2d31;-webkit-app-region:drag;font:12px system-ui,sans-serif;overflow:hidden}
+body[data-mode=float],body[data-mode=float] html{background:transparent}
+html:has(body[data-mode=float]){background:transparent}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%}
+#toolbar{-webkit-app-region:drag;height:44px;display:flex;gap:6px;align-items:center;padding:0 8px 0 4px;background:#1c1c1e;color:#eee;border-radius:22px;margin-bottom:6px;box-shadow:0 2px 8px #0006}
+#toolbar>button,#toolbar>input{-webkit-app-region:no-drag}
+#grip{width:22px;text-align:center;color:#888;font-size:16px;cursor:grab;align-self:stretch;display:flex;align-items:center;justify-content:center}
+#toolbar .wc{width:28px;padding:0;font-size:14px;line-height:1;flex:none}
+#toolbar .wc.close:hover{background:#e5484d;border-color:#e5484d}
+#toolbar button,#toolbar input,#panel button,#panel input{background:#2c2c2e;color:#eee;border:1px solid #444;border-radius:14px;height:28px;font-size:12px}
+#devbtn{padding:0 12px;cursor:pointer;white-space:nowrap}
+#url{flex:1;min-width:60px;padding:0 10px}
+#panel{-webkit-app-region:no-drag;position:absolute;z-index:50;top:50px;left:8px;right:8px;display:none;background:#1c1c1e;color:#eee;border-radius:18px;padding:10px;box-shadow:0 8px 24px #000a}
+#panel.open{display:block}
+#devlist{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+#devlist button{text-align:left;padding:0 12px;border-radius:10px;cursor:pointer}
+#devlist button.sel{background:#0a84ff;border-color:#0a84ff}
+.row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.row input{width:56px;padding:0 8px}.row button{padding:0 10px;cursor:pointer}
+#panel button.on{background:#0a84ff}
+#phone{position:relative;padding:14px;height:calc(100% - 50px);border-radius:var(--ro,60px);background:linear-gradient(145deg,#2a2a2d,#0d0d0e 60%,#1d1d20);box-shadow:inset 0 0 0 1.5px #55565a,inset 0 0 0 4px #000,0 6px 18px #0009;cursor:var(--touch)}
+#screen{-webkit-app-region:no-drag;position:relative;width:100%;height:100%;border-radius:var(--r,40px);overflow:hidden;background:#000;clip-path:inset(0 round var(--r,40px));isolation:isolate}
+#view{position:absolute;left:0;top:0;width:100%;height:100%}
+#sb{position:absolute;top:0;z-index:8;left:0;right:0;overflow:hidden;pointer-events:none}
+#sbi{display:flex;justify-content:space-between;align-items:center;font-family:-apple-system,system-ui,sans-serif;font-weight:600;font-size:15px}
+#sbr{display:flex;gap:6px;align-items:center}
+#sbr svg{fill:currentColor}
+#mask{position:absolute;inset:0;z-index:20;pointer-events:none;border-radius:var(--r,40px);box-shadow:0 0 0 40px #000}
+#cut{position:absolute;background:#000;pointer-events:none;z-index:5;display:none}
+#wait{position:absolute;inset:0;background:#18181b;color:#aaa;display:none;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:6px;font-size:14px}
+#wait.show{display:flex}
+
+/* teclado virtual */
+#kb{position:absolute;left:0;bottom:0;z-index:10;display:none;padding:8px 3px 14px;user-select:none;cursor:var(--touch);font-family:-apple-system,system-ui,sans-serif}
+#kb.show{display:block}
+#kb .r{display:flex;gap:6px;margin-bottom:10px}
+#kb .k{flex:1;height:42px;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:5px}
+#kb .k:active{filter:brightness(.8)}
+#kb .fn{font-size:15px}
+#kb.ios{background:#d1d4d9}
+#kb.ios .k{background:#fff;color:#000;box-shadow:0 1px 0 #898a8d}
+#kb.ios .fn{background:#aeb3bc}
+#kb.ios .go{background:#007aff;color:#fff}
+#kb.and{background:#202124}
+#kb.and .k{background:#35363a;color:#e8eaed;border-radius:8px;height:46px;font-size:20px}
+#kb.and .fn{background:#44464b;font-size:16px}
+#kb.and .go{background:#8ab4f8;color:#202124}
+#kb.num .k{height:50px}

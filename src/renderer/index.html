@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; frame-src http: https:">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="stage">
+<div id="toolbar">
+  <span id="grip" title="Arraste para mover">⠿</span>
+  <button id="devbtn" title="Dispositivo e opções"></button>
+  <input id="url" spellcheck="false" title="URL local">
+  <button id="min" class="wc" title="Minimizar">–</button>
+  <button id="x" class="wc close" title="Fechar">✕</button>
+</div>
+<div id="panel">
+  <div id="devlist"></div>
+  <div class="row"><span>Tamanho</span><input id="w" type="number" min="200" max="2000"><span>×</span><input id="h" type="number" min="300" max="3000"><button id="rot" title="Rotacionar (Ctrl+Shift+R)">⟳ Girar</button></div>
+  <div class="row"><button id="auto" title="Ajusta a janela ao tamanho do aparelho">⤢ Ajustar janela ao aparelho</button></div>
+  <div class="row"><span>Modo</span><button id="m-window">▭ Janela</button><button id="m-float">◌ Flutuante</button></div>
+  <div class="row"><button id="reload" title="F5">↻ Recarregar</button><button id="top">📌 Topo</button><button id="dev" title="F12">{} DevTools</button></div>
+</div>
+<div id="phone"><div id="screen">
+  <webview id="view" src="about:blank"></webview>
+  <div id="wait">Aguardando servidor…<br><small id="waiturl"></small></div>
+  <div id="sb"><div id="sbi"><span id="sbt"></span><span id="sbr"></span></div></div>
+  <div id="kb"></div>
+  <div id="mask"></div>
+</div><div id="cut"></div></div>
+</div>
+<script src="app.js"></script>
+</body></html>
