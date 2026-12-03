@@ -26,6 +26,11 @@ view.addEventListener('did-fail-load', (e) => {
   timer = setTimeout(() => view.loadURL($('url').value).catch(() => {}), 2000);
 });
 view.addEventListener('did-finish-load', () => { wait.classList.remove('show'); clearTimeout(timer); });
+const lb = $('lb');
+view.addEventListener('did-start-loading', () => { lb.style.transition = 'none'; lb.className = ''; void lb.offsetWidth; lb.style.transition = ''; lb.className = 'on'; });
+view.addEventListener('did-stop-loading', () => { lb.style.width = '100%'; setTimeout(() => { lb.className = ''; lb.style.width = ''; }, 250); });
+view.addEventListener('render-process-gone', (e) => { $('waiturl').textContent = 'Página travou (' + e.reason + '), recarregando…'; wait.classList.add('show'); setTimeout(() => view.reload(), 1000); });
+view.addEventListener('did-fail-load', (e) => { if (e.isMainFrame && e.errorCode !== -3) $('waiturl').textContent = e.errorDescription + ' (' + e.errorCode + ') ' + e.validatedURL; });
 view.addEventListener('dom-ready', () => {
   if (!ready) { ready = true; applyDevice(); load(); return; }
   view.insertCSS(TOUCH_CSS).catch(() => {});
@@ -67,8 +72,7 @@ async function syncSB() {
     sb.style.color = lum > 150 ? '#111' : '#fff';
   } catch {}
 }
-setInterval(syncSB, 2500);
-view.addEventListener('did-finish-load', () => { syncSB(); setTimeout(syncSB, 600); });
+view.addEventListener('did-finish-load', () => { syncSB(); setTimeout(syncSB, 600); setTimeout(syncSB, 2500); });
 view.addEventListener('did-navigate-in-page', () => syncSB());
 
 function applyDevice() {
