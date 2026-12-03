@@ -3,8 +3,49 @@
   "version": "1.0.0",
   "description": "Janela em formato de celular para acompanhar o dev server",
   "main": "src/main.js",
-  "bin": { "phone-preview": "bin/cli.js" },
-  "scripts": { "start": "electron ." },
-  "devDependencies": { "electron": "^33.0.0" },
-  "license": "MIT"
+  "bin": {
+    "phone-preview": "bin/cli.js"
+  },
+  "scripts": {
+    "start": "electron .",
+    "icons": "electron scripts/make-icons.js",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "MIT",
+  "keywords": [
+    "electron",
+    "mobile",
+    "preview",
+    "devtools",
+    "live-server"
+  ],
+  "build": {
+    "appId": "com.phonepreview.app",
+    "productName": "Phone Preview",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Phone Preview",
+      "runAfterFinish": true
+    }
+  }
 }

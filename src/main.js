@@ -4,6 +4,8 @@ const fs = require('fs');
 const devices = require('./devices');
 
 const BEZEL = 14, TOOLBAR = 50;
+const APP_ID = 'com.phonepreview.app';
+const ICON = path.join(__dirname, '..', 'build', 'icon.png');
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
 const defaults = { url: 'http://localhost:8000', device: 'iphone-15', custom: { w: 400, h: 800 }, landscape: false, auto: true, mode: 'window', onTop: true, opacity: 1, bounds: null, pos: null };
 let cfg = { ...defaults };
@@ -54,6 +56,7 @@ function create(pos) {
   win = new BrowserWindow({
     width: !fl && !cfg.auto && b?.width ? b.width : 460, height: !fl && !cfg.auto && b?.height ? b.height : 920,
     x: at.x, y: at.y, minWidth: fl ? undefined : 300, minHeight: fl ? undefined : 480,
+    icon: ICON, title: 'Phone Preview',
     frame: false, show: false, resizable: !fl, hasShadow: !fl,
     transparent: fl, backgroundColor: fl ? '#00000000' : '#2b2d31',
     alwaysOnTop: cfg.onTop, opacity: cfg.opacity,
@@ -109,5 +112,30 @@ ipcMain.on('set', (_e, patch) => {
 });
 ipcMain.on('minimize', () => win.minimize());
 ipcMain.on('close', () => app.quit());
-app.whenReady().then(() => create());
+// Primeira execução: cria atalhos na Área de Trabalho e no Menu Iniciar (Windows).
+function ensureShortcuts() {
+  if (process.platform !== 'win32' || cfg.shortcutsDone) return;
+  try {
+    const packaged = app.isPackaged;
+    const base = {
+      target: process.execPath,
+      args: packaged ? '' : `"${app.getAppPath()}"`,
+      cwd: packaged ? path.dirname(process.execPath) : app.getAppPath(),
+      icon: packaged ? process.execPath : path.join(app.getAppPath(), 'build', 'icon.ico'),
+      iconIndex: 0,
+      description: 'Phone Preview - janela em formato de celular para o seu dev server',
+      appUserModelId: APP_ID,
+    };
+    const targets = [
+      path.join(app.getPath('desktop'), 'Phone Preview.lnk'),
+      path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Phone Preview.lnk'),
+    ];
+    let ok = true;
+    for (const t of targets) { if (!shell.writeShortcutLink(t, 'create', base)) ok = false; }
+    if (ok) { cfg.shortcutsDone = true; save(); }
+  } catch {}
+}
+
+app.setAppUserModelId(APP_ID);
+app.whenReady().then(() => { create(); ensureShortcuts(); });
 app.on('window-all-closed', () => app.quit());
