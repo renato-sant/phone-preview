@@ -150,6 +150,15 @@ $('url').onkeydown = (e) => { if (e.key === 'Enter') load(); };
 $('reload').onclick = load;
 $('top').onclick = () => { cfg.onTop = !cfg.onTop; $('top').classList.toggle('on', cfg.onTop); api.set({ onTop: cfg.onTop }); };
 $('dev').onclick = () => view.openDevTools();
+async function clearCache() {
+  const b = $('clear'), t = b.textContent;
+  b.disabled = true; b.textContent = 'Limpando…';
+  try { await api.clearCache(); } catch {}
+  b.textContent = '✓ Limpo'; b.disabled = false;
+  load();
+  setTimeout(() => { b.textContent = t; }, 1500);
+}
+$('clear').onclick = clearCache;
 $('x').onclick = () => api.close();
 $('min').onclick = () => api.minimize();
 $('m-window').onclick = () => api.set({ mode: 'window' });
@@ -158,6 +167,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closePanel();
   else if (e.key === 'F5') load();
   else if (e.key === 'F12') view.openDevTools();
+  else if (e.ctrlKey && e.shiftKey && e.key === 'Delete') clearCache();
   else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'r') rotate();
   else if (e.ctrlKey && /^[1-9]$/.test(e.key) && devices[e.key - 1]) pick(devices[e.key - 1].id);
   else if (e.ctrlKey && e.key === 'Tab') {

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const devices = require('./devices');
@@ -109,6 +109,14 @@ ipcMain.on('set', (_e, patch) => {
   if ('opacity' in patch) win.setOpacity(cfg.opacity);
   if ('device' in patch || 'custom' in patch || 'landscape' in patch) { if (cfg.auto || isFloat()) autoSize(); else layout(); }
   if (patch.auto) autoSize();
+});
+// Limpa cache HTTP, service workers, localStorage, cookies etc. da sessão do webview.
+ipcMain.handle('clear-cache', async () => {
+  const ses = session.defaultSession;
+  await ses.clearCache();
+  await ses.clearStorageData();
+  await ses.clearCodeCaches({}).catch(() => {});
+  return true;
 });
 ipcMain.on('minimize', () => win.minimize());
 ipcMain.on('close', () => app.quit());
