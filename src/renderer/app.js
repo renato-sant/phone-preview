@@ -120,6 +120,7 @@ api.onInit((d) => {
 api.onLayout((l) => {
   cur = l;
   const st = l.stage;
+  document.documentElement.style.setProperty('--tb', l.tb + 'px');
   $('stage').style.cssText = `left:${st.x}px;top:${st.y}px;width:${st.w}px;height:${st.h}px`;
   $('auto').classList.toggle('on', !!l.auto);
   $('m-window').classList.toggle('on', l.mode === 'window'); $('m-float').classList.toggle('on', l.mode === 'float');

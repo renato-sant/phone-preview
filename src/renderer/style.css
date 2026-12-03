@@ -20,7 +20,7 @@ html:has(body[data-mode=float]){background:transparent}
 .row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
 .row input{width:56px;padding:0 8px}.row button{padding:0 10px;cursor:pointer}
 #panel button.on{background:#0a84ff}
-#phone{position:relative;padding:14px;height:calc(100% - 50px);border-radius:var(--ro,60px);background:linear-gradient(145deg,#2a2a2d,#0d0d0e 60%,#1d1d20);box-shadow:inset 0 0 0 1.5px #55565a,inset 0 0 0 4px #000,0 6px 18px #0009;cursor:var(--touch)}
+#phone{position:relative;padding:14px;height:calc(100% - var(--tb,50px));border-radius:var(--ro,60px);background:linear-gradient(145deg,#2a2a2d,#0d0d0e 60%,#1d1d20);box-shadow:inset 0 0 0 1.5px #55565a,inset 0 0 0 4px #000,0 6px 18px #0009;cursor:var(--touch)}
 #screen{-webkit-app-region:no-drag;position:relative;width:100%;height:100%;border-radius:var(--r,40px);overflow:hidden;background:#000;}
 #view{position:absolute;left:0;top:0;width:100%;height:100%;background:#fff}
 #lb{position:absolute;left:0;top:0;height:3px;width:0;z-index:9;background:#0a84ff;opacity:0;transition:width 8s cubic-bezier(.1,.7,.2,1),opacity .3s}
@@ -61,4 +61,5 @@ html:has(body[data-mode=float]){background:transparent}
   #devbtn{flex:1 1 0}
   #url{order:6;position:absolute;left:8px;right:8px;top:50px;width:auto;height:28px;background:#1c1c1ee6;backdrop-filter:blur(6px)}
   #panel{top:88px}
+  #url{top:50px}
 }

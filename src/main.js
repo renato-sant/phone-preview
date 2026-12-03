@@ -3,7 +3,9 @@ const path = require('path');
 const fs = require('fs');
 const devices = require('./devices');
 
-const BEZEL = 14, TOOLBAR = 50;
+const BEZEL = 14, TOOLBAR = 50, TOOLBAR_STACKED = 82, NARROW = 430;
+// barra de 2 linhas (URL empilhada) quando o aparelho é estreito
+const tbFor = (dw) => (dw + BEZEL * 2 <= NARROW ? TOOLBAR_STACKED : TOOLBAR);
 const APP_ID = 'com.phonepreview.app';
 const ICON = path.join(__dirname, '..', 'build', 'icon.png');
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
@@ -33,17 +35,21 @@ function devSize() {
 function layout() {
   const d = devSize(), P = pad();
   const [cw, ch] = win.getContentSize();
-  const scale = Math.max(0.2, Math.min(1, (ch - TOOLBAR - BEZEL * 2 - P * 2) / d.h, (cw - BEZEL * 2 - P * 2) / d.w));
-  const w = Math.round(d.w * scale) + BEZEL * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TOOLBAR;
-  win.webContents.send('layout', { d, scale, auto: cfg.auto, mode: cfg.mode, stage: { x: Math.round((cw - w) / 2), y: Math.max(0, Math.round((ch - h) / 2)), w, h } });
+  const sc = (tb) => Math.max(0.2, Math.min(1, (ch - tb - BEZEL * 2 - P * 2) / d.h, (cw - BEZEL * 2 - P * 2) / d.w));
+  let TB = tbFor(Math.round(d.w * sc(TOOLBAR)));
+  const scale = sc(TB);
+  const w = Math.round(d.w * scale) + BEZEL * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TB;
+  win.webContents.send('layout', { d, scale, tb: TB, auto: cfg.auto, mode: cfg.mode, stage: { x: Math.round((cw - w) / 2), y: Math.max(0, Math.round((ch - h) / 2)), w, h } });
 }
 function autoSize() {
   const d = devSize(), P = pad();
   const wa = screen.getDisplayMatching(win.getBounds()).workArea;
-  const scale = Math.min(1, (wa.height - TOOLBAR - BEZEL * 2 - P * 2) / d.h, (wa.width - BEZEL * 2 - P * 2) / d.w);
+  const sc = (tb) => Math.min(1, (wa.height - tb - BEZEL * 2 - P * 2) / d.h, (wa.width - BEZEL * 2 - P * 2) / d.w);
+  const TB = tbFor(Math.round(d.w * sc(TOOLBAR)));
+  const scale = sc(TB);
   programmatic = true;
   if (win.isMaximized()) win.unmaximize();
-  const w = Math.round(d.w * scale) + BEZEL * 2 + P * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TOOLBAR + P * 2;
+  const w = Math.round(d.w * scale) + BEZEL * 2 + P * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TB + P * 2;
   const rz = win.isResizable();
   win.setResizable(true); win.setContentSize(w, h); win.setResizable(rz);
   setTimeout(() => { programmatic = false; }, 250);
