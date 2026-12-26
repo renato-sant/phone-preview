@@ -12,6 +12,8 @@ const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
 const defaults = { url: 'http://localhost:8000', device: 'iphone-15', custom: { w: 400, h: 800 }, landscape: false, auto: true, mode: 'window', onTop: true, opacity: 1, bounds: null, pos: null };
 let cfg = { ...defaults };
 try { cfg = { ...defaults, ...JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) }; } catch {}
+// auto desligado sem tamanho salvo: sobra do falso "redimensionado pelo usuário" no Linux
+if (!cfg.auto && !cfg.bounds) cfg.auto = true;
 const save = () => { try { fs.writeFileSync(cfgFile(), JSON.stringify(cfg)); } catch {} };
 
 // CLI: phone-preview <url> --device <id> --float
@@ -24,6 +26,11 @@ for (let i = 0; i < args.length; i++) {
 
 let win;
 let programmatic = false;
+// No Linux o gerenciador de janelas aplica tamanhos de forma assíncrona e o Electron
+// não emite 'resized'/'moved': ali esperamos a janela assentar antes de decidir e salvar.
+const LINUX = process.platform === 'linux';
+const SETTLE = 300, MIN_W = 300, MIN_H = 480;
+let target = null; // último tamanho pedido pelo app
 const isFloat = () => cfg.mode === 'float';
 const pad = () => (isFloat() ? 0 : 16);
 
@@ -41,15 +48,18 @@ function layout() {
   const w = Math.round(d.w * scale) + BEZEL * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TB;
   win.webContents.send('layout', { d, scale, tb: TB, auto: cfg.auto, mode: cfg.mode, stage: { x: Math.round((cw - w) / 2), y: Math.max(0, Math.round((ch - h) / 2)), w, h } });
 }
-function autoSize() {
+function fitSize(wa) {
   const d = devSize(), P = pad();
-  const wa = screen.getDisplayMatching(win.getBounds()).workArea;
   const sc = (tb) => Math.min(1, (wa.height - tb - BEZEL * 2 - P * 2) / d.h, (wa.width - BEZEL * 2 - P * 2) / d.w);
   const TB = tbFor(Math.round(d.w * sc(TOOLBAR)));
   const scale = sc(TB);
+  return { w: Math.round(d.w * scale) + BEZEL * 2 + P * 2, h: Math.round(d.h * scale) + BEZEL * 2 + TB + P * 2 };
+}
+function autoSize() {
+  const { w, h } = fitSize(screen.getDisplayMatching(win.getBounds()).workArea);
   programmatic = true;
   if (win.isMaximized()) win.unmaximize();
-  const w = Math.round(d.w * scale) + BEZEL * 2 + P * 2, h = Math.round(d.h * scale) + BEZEL * 2 + TB + P * 2;
+  target = isFloat() ? { w, h } : { w: Math.max(w, MIN_W), h: Math.max(h, MIN_H) };
   const rz = win.isResizable();
   win.setResizable(true); win.setContentSize(w, h); win.setResizable(rz);
   setTimeout(() => { programmatic = false; }, 250);
@@ -59,9 +69,13 @@ function autoSize() {
 function create(pos) {
   const fl = isFloat();
   const b = cfg.bounds, at = pos || (fl ? cfg.pos : b) || {};
+  const keep = !fl && !cfg.auto && b?.width && b?.height;
+  // já nasce no tamanho certo, sem redimensionar logo depois de aparecer
+  const disp = Number.isFinite(at.x) && Number.isFinite(at.y) ? screen.getDisplayNearestPoint({ x: at.x, y: at.y }) : screen.getPrimaryDisplay();
+  const fit = fitSize(disp.workArea);
   win = new BrowserWindow({
-    width: !fl && !cfg.auto && b?.width ? b.width : 460, height: !fl && !cfg.auto && b?.height ? b.height : 920,
-    x: at.x, y: at.y, minWidth: fl ? undefined : 300, minHeight: fl ? undefined : 480,
+    width: keep ? b.width : fit.w, height: keep ? b.height : fit.h,
+    x: at.x, y: at.y, minWidth: fl ? undefined : MIN_W, minHeight: fl ? undefined : MIN_H,
     icon: ICON, title: 'Phone Preview',
     frame: false, show: false, resizable: !fl, hasShadow: !fl,
     transparent: fl, backgroundColor: fl ? '#00000000' : '#2b2d31',
@@ -82,9 +96,26 @@ function create(pos) {
     if (!fl && !w.isMaximized()) cfg.bounds = bb;
     save();
   };
-  w.on('resize', () => { if (w !== win) return; if (!programmatic && cfg.auto && !fl) { cfg.auto = false; save(); } layout(); });
-  w.on('resized', saveBounds);
-  w.on('moved', saveBounds);
+  if (LINUX) {
+    let timer;
+    const settle = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (w !== win || w.isDestroyed()) return;
+        const [cw, ch] = w.getContentSize();
+        if (!fl && cfg.auto && target && (Math.abs(cw - target.w) > 2 || Math.abs(ch - target.h) > 2)) cfg.auto = false;
+        layout();
+        saveBounds();
+      }, SETTLE);
+    };
+    w.on('resize', () => { if (w !== win) return; layout(); settle(); });
+    w.on('move', settle);
+    w.on('closed', () => clearTimeout(timer));
+  } else {
+    w.on('resize', () => { if (w !== win) return; if (!programmatic && cfg.auto && !fl) { cfg.auto = false; save(); } layout(); });
+    w.on('resized', saveBounds);
+    w.on('moved', saveBounds);
+  }
   w.webContents.on('will-attach-webview', (e, prefs, params) => {
     delete prefs.preload; prefs.nodeIntegration = false; prefs.contextIsolation = true; prefs.sandbox = true;
     const ok = params.src === 'about:blank' || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.)/.test(params.src);
